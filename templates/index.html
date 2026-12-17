@@ -1,351 +1,537 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="text-[16px] transition-all duration-200">
+<html lang="zh-CN" data-maxmb="{{ max_mb }}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>面部痤疮智能检测系统</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23121016'/%3E%3Cpath d='M42 16 C56 16 64 24 65 35 C65.5 39 64.5 41 65 43 L70 51 C71 53 70 54.5 67.5 55 L65.5 56 C67 58 67.5 59.5 66 61 C67 62.5 66.5 64.5 64.5 66 C65 69 64 72 60 73 C56 74 53 75 52 79 L52 88 L30 88 L32 74 C24 68 22 55 24 42 C26 28 32 16 42 16 Z' fill='%23FFFFFF'/%3E%3Cpath d='M55 44 Q59 46 62 44' stroke='%23121016' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M45 25 C36 35 35 54 44 68' stroke='%23121016' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        ink: '#18181B',
-                        canvas: '#F6F6F9',
-                        line: '#E6E4EC',
-                        plum: {
-                            50: '#F5F2F8',
-                            100: '#EAE3F2',
-                            200: '#D4C6E3',
-                            700: '#4F2D6B',
-                            800: '#3B1E54',
-                            900: '#271238',
-                        }
-                    },
-                    boxShadow: {
-                        'card': '0 1px 3px rgba(24, 24, 27, 0.04), 0 4px 16px -4px rgba(59, 30, 84, 0.04)',
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body { background-color: #F6F6F9; color: #18181B; }
-        input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            background: #EAE3F2;
-            height: 5px;
-            border-radius: 999px;
-            outline: none;
-        }
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #3B1E54;
-            cursor: pointer;
-            border: 2.5px solid #FFFFFF;
-            box-shadow: 0 1px 5px rgba(59, 30, 84, 0.35);
-            transition: transform 0.15s ease;
-        }
-        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>痤疮检测</title>
+<style>
+:root{
+  /* 全部中性灰，不带暖/冷偏色：照片背后的底色会影响对肤色和红斑的判断 */
+  --bg:#fafafa; --ink:#161616; --mute:#707070; --line:#e4e4e4; --well:#efefef;
+  /* 唯一的强调色取青色，与皮肤的红黄色调互补。--mark 用在照片上，--accent 用在界面上 */
+  --accent:#0b8a9c; --mark:#3ad8ea;
+  --stage:#1c1c1c; --on:#efefef; --on-mute:#8c8c8c;
+  --serif:Charter,"Iowan Old Style","Songti SC","Noto Serif SC","Source Han Serif SC","Microsoft YaHei",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#202020; --ink:#ececec; --mute:#9a9a9a; --line:#383838; --well:#2a2a2a; --stage:#141414; --accent:#3cc6d8; color-scheme:dark}
+}
+html{font-size:16px;height:100%}
+html[data-size=s]{font-size:14.5px}
+html[data-size=l]{font-size:18px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg);color:var(--ink);font:1rem/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+p,h1,h2{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+
+/* 顶栏 */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px max(28px,env(safe-area-inset-right)) 12px max(28px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+h1{font:600 1.1875rem/1 var(--serif);letter-spacing:-.005em}
+.tools{display:flex;gap:4px}
+.tools button{min-width:40px;min-height:40px;padding:0 .6rem;border-radius:8px;color:var(--mute);font-size:.875rem}
+.tools button:hover{color:var(--ink)}
+.tools button[aria-pressed=true]{color:var(--ink);font-weight:600}
+.tools .sep{width:1px;margin:10px 6px;background:var(--line)}
+#sizes button{font-family:var(--serif)}
+#sizes [data-v=s]{font-size:.8rem}#sizes [data-v=m]{font-size:.95rem}#sizes [data-v=l]{font-size:1.12rem}
+
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);min-height:0}
+
+/* 图版 */
+.stage{position:relative;min-height:0;overflow:hidden;display:grid;place-items:center;padding:40px 40px 96px;background:var(--stage);color:var(--on)}
+.stage.over::after{content:"";position:absolute;inset:16px;border:1px dashed rgba(239,239,239,.4);border-radius:12px;pointer-events:none}
+.empty{display:grid;justify-items:center;gap:28px;text-align:center}
+.empty h2{font:400 clamp(2rem,1.2rem + 2.4vw,3.25rem)/1.05 var(--serif);letter-spacing:-.02em}
+
+.shot{position:relative;overflow:hidden;line-height:0;border-radius:3px}
+.zoomer{position:relative;transform-origin:0 0;transition:transform .55s cubic-bezier(.2,.75,.15,1)}
+.shot img{display:block;max-width:100%;max-height:calc(100dvh - 56px - 136px);width:auto;height:auto}
+.shot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.marks circle{fill:none;vector-effect:non-scaling-stroke;transition:stroke .15s,stroke-width .15s}
+.marks .h{stroke:rgba(0,0,0,.5);stroke-width:4}
+.marks .r{stroke:#fff;stroke-width:1.5}
+.marks .hit{fill:transparent;stroke:none}
+.marks g{cursor:pointer}
+.marks g.hi .r,.marks g.on .r{stroke:var(--mark);stroke-width:2.4}
+.marks g.hi .h,.marks g.on .h{stroke:rgba(0,0,0,.6);stroke-width:6}
+.marks .face{fill:none;stroke:rgba(239,239,239,.6);stroke-width:1;stroke-dasharray:6 6;vector-effect:non-scaling-stroke}
+.orig .marks{display:none}
+.busy .shot img{filter:brightness(.55)}
+.busy .shot::after{content:"";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(transparent,rgba(239,239,239,.18),transparent);animation:sweep 1.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes sweep{to{top:100%}}
+
+.bar{position:absolute;left:28px;right:28px;bottom:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.cap{font-size:.875rem;color:var(--on-mute);font-variant-numeric:tabular-nums}
+.cap.err{color:var(--on)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{min-height:40px;padding:0 1.05rem;border-radius:999px;color:var(--on-mute);font-size:.875rem}
+.pill:hover:not(:disabled),.pill[aria-pressed=true]{color:var(--on)}
+.pill[aria-pressed=true]{background:rgba(239,239,239,.1)}
+.pill.solid{background:var(--on);color:#161616;font-weight:600}
+.pill.big{min-height:48px;padding:0 1.6rem;font-size:1rem}
+.pill:disabled{opacity:.3;cursor:default}
+.back{position:absolute;top:20px;left:20px;width:40px;padding:0;background:rgba(0,0,0,.5);color:var(--on);font-size:1.1rem}
+
+/* 读数 */
+.panel{overflow:auto;border-left:1px solid var(--line);padding:40px clamp(24px,3vw,48px)}
+.panel>*+*{margin-top:44px}
+.hero{display:flex;align-items:baseline;gap:.5rem}
+.num{font:400 clamp(5rem,3.4rem + 4.4vw,7.5rem)/.85 var(--serif);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.idle .num,.idle .grade{color:var(--line)}
+.idle .curve{display:none}
+.idle .curve+input{margin-top:1rem}
+.unit{color:var(--mute)}
+.grade{margin-top:.9rem;font:400 1.75rem/1.1 var(--serif)}
+
+.scale{position:relative;margin-top:1.5rem}
+.segs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;height:6px}
+.segs i{border-radius:3px;background:var(--line);transition:background .25s}
+.segs i.on{background:var(--accent)}
+.pin{position:absolute;top:-7px;width:2px;height:20px;margin-left:-1px;background:var(--ink);transition:left .35s cubic-bezier(.2,.75,.15,1)}
+.axis{position:relative;height:1.4em;margin-top:.5rem;font-size:.8125rem;color:var(--mute);font-variant-numeric:tabular-nums}
+.axis span{position:absolute;transform:translateX(-50%)}
+.axis span:first-child{transform:none}
+
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lbl{font-size:.875rem;color:var(--mute)}
+output{font:400 1.5rem/1 var(--serif);font-variant-numeric:tabular-nums}
+.curve{display:block;width:calc(100% - 20px);height:56px;margin:1rem 10px 0}
+.curve .area{fill:var(--ink);opacity:.06}
+.curve .line{fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:1.25;vector-effect:non-scaling-stroke}
+.curve .now{stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-9px;border-radius:50%;background:var(--bg);border:1.5px solid var(--ink)}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--bg);border:1.5px solid var(--ink)}
+.ticks{position:relative;height:40px;margin:0 10px}
+.ticks button{position:absolute;top:0;transform:translateX(-50%);min-width:36px;min-height:36px;color:var(--mute);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.ticks button[aria-pressed=true]{color:var(--ink);font-weight:600}
+
+.roi{align-items:center}
+.sw{position:relative;flex:none;width:44px;height:26px;border-radius:999px;background:var(--line);transition:background .2s}
+.sw::after{content:"";position:absolute;inset:-9px -4px}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+.sw[aria-checked=true]{background:var(--ink)}
+.sw[aria-checked=true] i{transform:translateX(18px);background:var(--bg)}
+.sw:disabled{opacity:.35;cursor:default}
+
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}
+.tile{position:relative;border-radius:6px;overflow:hidden;background:var(--stage);aspect-ratio:1;line-height:0}
+.tile img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.tile:hover img,.tile.hi img{transform:scale(1.08)}
+.tile.hi,.tile.on{box-shadow:0 0 0 2px var(--mark)}
+.more{display:grid;place-items:center;border-radius:6px;background:var(--well);color:var(--mute);font-size:.875rem;aspect-ratio:1}
+
+.advice{font:400 1.1875rem/1.5 var(--serif);max-width:36ch}
+.fine{margin-top:1rem;font-size:.8125rem;color:var(--mute)}
+
+@media (max-width:920px){
+  body{display:block;height:auto}
+  main{display:block}
+  .stage{min-height:70vh;padding:20px 16px 120px}
+  .shot img{max-height:62vh}
+  .bar{left:16px;right:16px;bottom:16px}
+  .panel{border-left:0;padding:32px 20px 48px}
+  .top{padding-inline:16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-plum-100 selection:text-plum-900">
+<body>
 
-    <!-- 极简顶部导航栏 -->
-    <header class="bg-white/85 backdrop-blur-md border-b border-line sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center space-x-3">
-                <div class="w-9 h-9 rounded-xl bg-[#121016] flex items-center justify-center overflow-hidden shrink-0">
-                    <svg viewBox="0 0 100 100" class="w-8 h-8" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M42 16 C56 16 64 24 65 35 C65.5 39 64.5 41 65 43 L70 51 C71 53 70 54.5 67.5 55 L65.5 56 C67 58 67.5 59.5 66 61 C67 62.5 66.5 64.5 64.5 66 C65 69 64 72 60 73 C56 74 53 75 52 79 L52 88 L30 88 L32 74 C24 68 22 55 24 42 C26 28 32 16 42 16 Z" fill="#FFFFFF"/>
-                        <path d="M55 44 Q59 46 62 44" stroke="#121016" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-                        <path d="M45 25 C36 35 35 54 44 68" stroke="#121016" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-                    </svg>
-                </div>
-                <h1 class="text-base font-bold text-ink tracking-tight" data-i18n="appTitle">面部痤疮智能检测系统</h1>
-            </div>
+<header class="top">
+  <h1 data-i="brand">痤疮检测</h1>
+  <div class="tools">
+    <span id="sizes" style="display:contents">
+      <button type="button" data-v="s" data-a="sS">A</button>
+      <button type="button" data-v="m" data-a="sM">A</button>
+      <button type="button" data-v="l" data-a="sL">A</button>
+    </span>
+    <span class="sep"></span>
+    <span id="langs" style="display:contents">
+      <button type="button" data-v="zh">中</button>
+      <button type="button" data-v="en">EN</button>
+    </span>
+  </div>
+</header>
 
-            <div class="flex items-center gap-2.5">
-                <div class="flex items-center bg-canvas p-1 rounded-lg border border-line" role="group">
-                    <button type="button" data-size="14px" class="font-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition" data-i18n="sizeSmall">小</button>
-                    <button type="button" data-size="16px" class="font-btn px-2.5 py-1 text-xs rounded-md font-bold bg-white text-plum-800 shadow-sm transition" data-i18n="sizeMedium">中</button>
-                    <button type="button" data-size="18px" class="font-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition" data-i18n="sizeLarge">大</button>
-                </div>
-                <div class="flex items-center bg-canvas p-1 rounded-lg border border-line" role="group">
-                    <button type="button" data-lang="zh" class="lang-btn px-2.5 py-1 text-xs rounded-md font-bold bg-plum-800 text-white transition">中文</button>
-                    <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition">EN</button>
-                </div>
-            </div>
-        </div>
-    </header>
-    <!-- 主工作台 -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-7">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+<main>
+  <section class="stage" id="stage">
+    <div class="empty" id="empty">
+      <h2 data-i="emptyTitle">放一张面部照片</h2>
+      <button type="button" class="pill solid big" id="choose" data-i="choose">选择照片</button>
+    </div>
+    <div class="shot" id="shot" hidden>
+      <div class="zoomer" id="zoomer">
+        <img id="photo" alt="">
+        <svg class="marks" id="marks" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <button type="button" class="pill back" id="back" hidden data-a="back">←</button>
+    <div class="bar">
+      <p class="cap" id="cap" aria-live="polite"></p>
+      <div class="acts" id="acts">
+        <span id="views" style="display:contents">
+          <button type="button" class="pill" data-v="marked" data-i="vMarked">标注</button>
+          <button type="button" class="pill" data-v="orig" data-i="vOrig">原图</button>
+        </span>
+        <button type="button" class="pill" id="again" data-i="again">换一张</button>
+        <button type="button" class="pill solid" id="save" data-i="save">下载</button>
+      </div>
+    </div>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+  </section>
 
-            <!-- 左侧控制台 -->
-            <aside class="lg:col-span-4 space-y-5">
-                <!-- 图像上传 -->
-                <div class="bg-white border border-line rounded-2xl p-5 shadow-card">
-                    <div class="flex items-center justify-between mb-3.5">
-                        <h2 class="text-sm font-bold text-ink" data-i18n="card1Title">图像输入</h2>
-                        <button id="clear-btn" class="hidden text-xs text-plum-700 hover:text-plum-900 font-medium" data-i18n="reselect">重新选择</button>
-                    </div>
+  <aside class="panel" id="panel">
+    <div>
+      <div class="hero"><span class="num" id="n">0</span><span class="unit" data-i="unit">处</span></div>
+      <p class="grade" id="grade">—</p>
+      <div class="scale">
+        <div class="segs" id="segs"><i></i><i></i><i></i><i></i></div>
+        <b class="pin" id="pin" hidden></b>
+        <div class="axis"><span style="left:0">0</span><span style="left:25%">5</span><span style="left:50%">20</span><span style="left:75%">50</span></div>
+      </div>
+    </div>
 
-                    <label id="drop-zone" for="file-input"
-                           class="relative flex flex-col items-center justify-center w-full h-56 border border-dashed border-plum-200 rounded-xl cursor-pointer bg-plum-50/50 hover:bg-plum-50 hover:border-plum-700 transition overflow-hidden">
-                        <div id="upload-placeholder" class="flex flex-col items-center justify-center px-4 text-center">
-                            <div class="w-11 h-11 rounded-xl bg-white border border-line flex items-center justify-center mb-3 shadow-sm">
-                                <svg class="w-5 h-5 text-plum-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                                </svg>
-                            </div>
-                            <p class="text-sm font-semibold text-ink" data-i18n="uploadMain">点击或拖拽上传面部照片</p>
-                        </div>
-                        <img id="preview-img" src="" alt="Preview" class="hidden w-full h-full object-contain bg-canvas p-2">
-                        <input id="file-input" type="file" accept="image/*" class="hidden" />
-                    </label>
-                    <p id="file-name" class="text-xs text-neutral-500 mt-2.5 truncate hidden"></p>
-                </div>
+    <div>
+      <div class="row"><label class="lbl" for="conf" data-i="conf">置信度</label><output id="confv" for="conf">0.15</output></div>
+      <svg class="curve" id="curve" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <input type="range" id="conf" min="0.05" max="0.60" step="0.01" value="0.15">
+      <div class="ticks" id="ticks"></div>
+    </div>
 
-                <!-- 阈值与执行 -->
-                <div class="bg-white border border-line rounded-2xl p-5 shadow-card space-y-5">
-                    <div>
-                        <div class="flex justify-between items-center mb-2.5">
-                            <label for="conf-slider" class="text-sm font-bold text-ink" data-i18n="confLabel">置信度阈值</label>
-                            <span id="conf-value" class="px-2 py-0.5 text-xs font-bold bg-plum-50 text-plum-800 rounded-md tabular-nums">0.15</span>
-                        </div>
-                        <input id="conf-slider" type="range" min="0.05" max="0.60" step="0.05" value="0.15" class="w-full">
-                        <div class="grid grid-cols-3 gap-2 mt-3.5">
-                            <button type="button" data-conf="0.10" class="preset-btn py-1.5 text-xs font-medium rounded-lg border border-line text-neutral-600 hover:border-plum-700 hover:text-plum-800 transition" data-i18n="presetHigh">高灵敏 0.10</button>
-                            <button type="button" data-conf="0.15" class="preset-btn py-1.5 text-xs font-bold rounded-lg border border-plum-800 bg-plum-50 text-plum-800 transition" data-i18n="presetStd">推荐 0.15</button>
-                            <button type="button" data-conf="0.25" class="preset-btn py-1.5 text-xs font-medium rounded-lg border border-line text-neutral-600 hover:border-plum-700 hover:text-plum-800 transition" data-i18n="presetStrict">严格 0.25</button>
-                        </div>
+    <div class="row roi" id="roiRow" hidden>
+      <label class="lbl" for="roi" data-i="roi">仅面部区域</label>
+      <button type="button" role="switch" class="sw" id="roi" aria-checked="false"><i></i></button>
+    </div>
 
-                    <button id="predict-btn" disabled
-                            class="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-plum-800 hover:bg-plum-900 disabled:bg-neutral-200 disabled:text-neutral-400 disabled:cursor-not-allowed transition flex items-center justify-center space-x-2">
-                        <span id="btn-text" data-i18n="btnStart">开始检测</span>
-                        <svg id="loading-spinner" class="hidden animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                        </svg>
-                    </button>
-                </div>
-            </aside>
+    <div class="gal" id="gal" hidden></div>
 
-            <!-- 右侧结果区 -->
-            <section class="lg:col-span-8">
-                <!-- 极简空状态 -->
-                <div id="empty-state" class="bg-white border border-line rounded-2xl p-10 text-center flex flex-col items-center justify-center min-h-[460px] shadow-card">
-                    <div class="w-14 h-14 rounded-2xl bg-plum-50 flex items-center justify-center mb-4">
-                        <svg class="w-7 h-7 text-plum-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-base font-bold text-ink" data-i18n="emptyTitle">上传图像以开始分析</h3>
-                </div>
+    <div id="adviceBox" hidden>
+      <p class="advice" id="advice"></p>
+      <p class="fine" data-i="fine">不构成医疗诊断</p>
+    </div>
+  </aside>
+</main>
 
-                <!-- 检测结果 -->
-                <div id="result-section" class="hidden space-y-5">
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                        <div class="bg-white border border-line rounded-2xl p-4 shadow-card">
-                            <p class="text-xs text-neutral-500" data-i18n="metricCount">检出数量</p>
-                            <p class="text-2xl font-bold text-ink mt-1.5 tabular-nums"><span id="res-count">0</span> <span class="text-xs font-normal text-neutral-500" data-i18n="unitSpot">处</span></p>
-                        </div>
-                        <div class="bg-white border border-line rounded-2xl p-4 shadow-card">
-                            <p class="text-xs text-neutral-500" data-i18n="metricSeverity">严重程度</p>
-                            <div class="mt-2">
-                                <span id="res-severity" class="inline-block px-2.5 py-1 rounded-md text-xs font-bold bg-plum-100 text-plum-900"></span>
-                            </div>
-                        </div>
-                        <div class="bg-white border border-line rounded-2xl p-4 shadow-card">
-                            <p class="text-xs text-neutral-500" data-i18n="metricConf">平均置信度</p>
-                            <p class="text-2xl font-bold text-plum-800 mt-1.5 tabular-nums"><span id="res-conf">0</span><span class="text-sm">%</span></p>
-                        </div>
-                        <div class="bg-white border border-line rounded-2xl p-4 shadow-card">
-                            <p class="text-xs text-neutral-500" data-i18n="metricTime">推理耗时</p>
-                            <p class="text-2xl font-bold text-ink mt-1.5 tabular-nums"><span id="res-time">0</span> <span class="text-xs font-normal text-neutral-500">ms</span></p>
-                        </div>
-                    </div>
+<script>
+{
+const I18N = {
+  zh: {
+    brand: '痤疮检测', sS: '小字号', sM: '中字号', sL: '大字号', back: '返回全图',
+    emptyTitle: '放一张面部照片', choose: '选择照片',
+    vMarked: '标注', vOrig: '原图', again: '换一张', save: '下载',
+    busy: '检测中…', focus: '{i} / {n} · {c}',
+    unit: '处', none: '未检出', grades: ['轻度', '中度', '重度', '极重度'],
+    conf: '置信度', roi: '仅面部区域',
+    adv: [
+      '未检出明显皮损。保持温和清洁和日常防晒即可。',
+      '少量皮损。温和清洁，避免挤压；可以局部使用含水杨酸或壬二酸的产品。',
+      '皮损较多。精简护肤步骤，避免厚重彩妆；几周内不见好转，建议看皮肤科。',
+      '皮损密集。建议到皮肤科就诊，在医生指导下系统治疗，不要自行挑破。',
+      '皮损非常密集。请尽快到皮肤科就诊。'
+    ],
+    fine: '不构成医疗诊断',
+    errors: {
+      type: '请选择 JPG、PNG、WebP 或 BMP 图片', too_large: '图片超过 {mb} MB',
+      no_file: '没有收到图片', bad_image: '无法读取这张图片', bad_conf: '置信度参数无效',
+      no_model: '找不到模型权重 weights/best.pt', network: '无法连接检测服务'
+    }
+  },
+  en: {
+    brand: 'Acne detection', sS: 'Small text', sM: 'Medium text', sL: 'Large text', back: 'Full view',
+    emptyTitle: 'Drop a face photo', choose: 'Choose photo',
+    vMarked: 'Marked', vOrig: 'Original', again: 'New photo', save: 'Download',
+    busy: 'Detecting…', focus: '{i} / {n} · {c}',
+    unit: 'lesions', none: 'None found', grades: ['Mild', 'Moderate', 'Severe', 'Very severe'],
+    conf: 'Confidence', roi: 'Face only',
+    adv: [
+      'No clear lesions. Keep up gentle cleansing and daily sunscreen.',
+      'A few lesions. Cleanse gently and avoid squeezing; salicylic or azelaic acid spot care can help.',
+      'Multiple lesions. Keep your routine simple and skip heavy makeup; see a dermatologist if it does not improve within a few weeks.',
+      'Dense lesions. See a dermatologist for proper treatment, and do not pick at them.',
+      'Very dense lesions. Please see a dermatologist soon.'
+    ],
+    fine: 'Not a medical diagnosis',
+    errors: {
+      type: 'Choose a JPG, PNG, WebP or BMP image', too_large: 'Image is over {mb} MB',
+      no_file: 'No image received', bad_image: 'This image could not be read', bad_conf: 'Invalid confidence value',
+      no_model: 'Model weights weights/best.pt not found', network: 'Cannot reach the detection service'
+    }
+  }
+};
+const PRESETS = ['0.10', '0.15', '0.25'];
+const FLOOR = 0.05, TMAX = 0.60, GAL_MAX = 47;
 
-                    <div class="bg-white border border-line rounded-2xl p-5 shadow-card">
-                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                            <div class="bg-canvas p-1 rounded-lg border border-line flex items-center space-x-1">
-                                <button id="view-split" class="px-3 py-1 text-xs font-bold rounded-md bg-white text-plum-800 shadow-sm transition" data-i18n="viewSplit">并排对比</button>
-                                <button id="view-single" class="px-3 py-1 text-xs font-medium rounded-md text-neutral-500 hover:text-ink transition" data-i18n="viewSingle">仅看标注</button>
-                            </div>
-                            <a id="download-btn" href="#" download="acne_detection_result.jpg"
-                               class="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-line text-ink hover:border-plum-700 hover:text-plum-800 transition" data-i18n="btnDownload">
-                                下载结果图
-                            </a>
-                        </div>
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+const MAXMB = Number(root.dataset.maxmb) || 10;
+const narrow = matchMedia('(max-width: 480px)');  // 窄屏刻度去掉前导 0，避免 0.10 与 0.15 重叠
 
-                        <div id="image-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div id="orig-card" class="border border-line rounded-xl overflow-hidden bg-canvas">
-                                <div class="px-3.5 py-2 bg-white border-b border-line">
-                                    <span class="text-xs font-semibold text-neutral-600" data-i18n="imgOrig">原图</span>
-                                </div>
-                                <div class="h-80 flex items-center justify-center p-2.5">
-                                    <img id="orig-img" src="" alt="Original" class="max-h-full max-w-full object-contain rounded-lg">
-                                </div>
-                            </div>
+const S = {
+  lang: localStorage.getItem('lang') || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en'),
+  size: localStorage.getItem('size') || 'm',
+  view: 'marked', thr: 0.15, res: null, url: null, busy: false, err: null,
+  crops: [], focus: null, roi: false
+};
 
-                            <div id="res-card" class="border border-plum-200 rounded-xl overflow-hidden bg-canvas">
-                                <div class="px-3.5 py-2 bg-plum-50 border-b border-plum-200">
-                                    <span class="text-xs font-semibold text-plum-800" data-i18n="imgDetected">检测标注</span>
-                                </div>
-                                <div class="h-80 flex items-center justify-center p-2.5">
-                                    <img id="res-img" src="" alt="Detected" class="max-h-full max-w-full object-contain rounded-lg">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+const fill = (s, p) => s.replace(/\{(\w+)\}/g, (_, k) => p[k] ?? '');
+const t = (k, p = {}) => { const v = I18N[S.lang][k]; return typeof v === 'string' ? fill(v, p) : v; };
+const gradeOf = n => n === 0 ? 0 : n <= 5 ? 1 : n <= 20 ? 2 : n <= 50 ? 3 : 4;
+function pinPos(n) {
+  if (n <= 5) return n / 5 * 0.25;
+  if (n <= 20) return 0.25 + (n - 5) / 15 * 0.25;
+  if (n <= 50) return 0.5 + (n - 20) / 30 * 0.25;
+  return Math.min(0.75 + (n - 50) / 50 * 0.25, 0.995);
+}
+const hasFaces = () => !!(S.res && S.res.faces && S.res.faces.length);
+const roiOn = () => S.roi && hasFaces();
+// 候选框（考虑面部区域开关）：[原始序号, 框]
+const pool = () => S.res ? S.res.boxes.map((b, i) => [i, b]).filter(([i]) => !roiOn() || S.res.in_face[i]) : [];
+const kept = () => pool().filter(([, b]) => b[4] >= S.thr - 1e-9);
+const ringOf = b => ({ cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, r: Math.max(b[2] - b[0], b[3] - b[1]) / 2 * 1.25 + 3 });
+const xOf = v => (v - FLOOR) / (TMAX - FLOOR);
 
-                    <div class="bg-white border border-line border-l-4 border-l-plum-800 rounded-2xl p-5 shadow-card">
-                        <h3 class="text-sm font-bold text-ink mb-1.5" data-i18n="adviceTitle">评估与建议</h3>
-                        <p id="res-advice" class="text-sm text-neutral-700 leading-relaxed"></p>
-                    </div>
-                </div>
-            </section>
-        </div>
-    </main>
-    <script>
-        const i18n = {
-            zh: {
-                appTitle: "面部痤疮智能检测系统", sizeSmall: "小", sizeMedium: "中", sizeLarge: "大",
-                card1Title: "图像输入", reselect: "重新选择", uploadMain: "点击或拖拽上传面部照片",
-                confLabel: "置信度阈值", presetHigh: "高灵敏 0.15", presetStd: "推荐 0.25", presetStrict: "严格 0.45",
-                btnStart: "开始检测", btnAnalyzing: "分析中...", btnRetry: "重新检测",
-                emptyTitle: "上传图像以开始分析", metricCount: "检出数量", unitSpot: "处",
-                metricSeverity: "严重程度", metricConf: "平均置信度", metricTime: "推理耗时",
-                viewSplit: "并排对比", viewSingle: "仅看标注", btnDownload: "下载结果图",
-                imgOrig: "原图", imgDetected: "检测标注", adviceTitle: "评估与建议",
-                invalidImg: "请上传有效的图片文件"
-            },
-            en: {
-                appTitle: "AI Acne Detection", sizeSmall: "S", sizeMedium: "M", sizeLarge: "L",
-                card1Title: "Input Image", reselect: "Change", uploadMain: "Click or drop facial photo",
-                confLabel: "Confidence", presetHigh: "High 0.15", presetStd: "Std 0.25", presetStrict: "Strict 0.45",
-                btnStart: "Run Detection", btnAnalyzing: "Analyzing...", btnRetry: "Re-run",
-                emptyTitle: "Upload an image to begin", metricCount: "Lesions", unitSpot: "spots",
-                metricSeverity: "Severity", metricConf: "Confidence", metricTime: "Latency",
-                viewSplit: "Split", viewSingle: "Annotated", btnDownload: "Download",
-                imgOrig: "Original", imgDetected: "Annotated", adviceTitle: "Assessment & Care",
-                invalidImg: "Please upload a valid image file"
-            }
-        };
+function press(id, v) { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v)); }
 
-        function getAssessment(count, lang) {
-            if (lang === 'en') {
-                if (count === 0) return { severity: "Clear", advice: "No significant lesions detected. Maintain gentle cleansing and daily sunscreen." };
-                if (count <= 5) return { severity: "Mild", advice: "A few lesions detected. Use a gentle cleanser, avoid squeezing, and consider salicylic or azelaic acid spot care." };
-                if (count <= 15) return { severity: "Moderate", advice: "Multiple lesions detected. Keep your routine minimal, avoid heavy makeup, and consider consulting a dermatologist." };
-                return { severity: "Severe", advice: "Dense lesions detected. Consult a certified dermatologist for systematic treatment and avoid picking to prevent scarring." };
-            } else {
-                if (count === 0) return { severity: "无明显痤疮", advice: "未检测到明显痤疮，建议保持温和清洁、规律作息与日常防晒。" };
-                if (count <= 5) return { severity: "轻度痤疮", advice: "检测到少量痤疮，建议使用温和洁面、避免挤压，可局部点涂水杨酸或壬二酸产品。" };
-                if (count <= 15) return { severity: "中度痤疮", advice: "检测到较多痤疮，建议精简护肤、避免厚重彩妆，必要时咨询皮肤科医生规范干预。" };
-                return { severity: "重度痤疮", advice: "检测到密集分布的痤疮，建议前往正规医院皮肤科就诊进行系统性治疗，切勿自行挑破。" };
-            }
-        }
+function drawMarks(ks) {
+  const svg = $('marks');
+  svg.setAttribute('viewBox', `0 0 ${S.res.width} ${S.res.height}`);
+  const faces = roiOn() ? S.res.faces.map(f => {
+    const [x1, y1, x2, y2] = f.map(Number);
+    return `<rect class="face" x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="${Math.min(x2 - x1, y2 - y1) * 0.12}"/>`;
+  }).join('') : '';
+  svg.innerHTML = faces + ks.map(([i, b]) => {
+    const { cx, cy, r } = ringOf(b.map(Number));
+    const c = `cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"`;
+    return `<g data-k="${i}" class="${i === S.focus ? 'on' : ''}"><circle class="hit" ${c}/><circle class="h" ${c}/><circle class="r" ${c}/><title>${Number(b[4]).toFixed(2)}</title></g>`;
+  }).join('');
+}
 
-        let currentLang = 'zh', selectedFile = null, lastCount = null, hasResult = false;
-        const $ = id => document.getElementById(id);
-        const fontBtns = document.querySelectorAll('.font-btn'), langBtns = document.querySelectorAll('.lang-btn'), presetBtns = document.querySelectorAll('.preset-btn');
+function drawCurve() {
+  const svg = $('curve');
+  const nx = (xOf(S.thr) * 100).toFixed(2);
+  if (!S.res) { svg.innerHTML = ''; return; }
+  const confs = pool().map(([, b]) => b[4]);
+  const max = Math.max(confs.length, 1);
+  let d = '';
+  for (let i = 0; i <= 55; i++) {
+    const th = FLOOR + i * 0.01;
+    const n = confs.filter(c => c >= th - 1e-9).length;
+    const x = xOf(th) * 100, y = 40 - n / max * 38;
+    d += i ? `H${x.toFixed(2)}V${y.toFixed(2)}` : `M0 ${y.toFixed(2)}`;
+  }
+  d += 'H100';
+  svg.innerHTML = `<path class="area" d="${d}V40H0Z"/><path class="line" d="${d}"/><line class="now" x1="${nx}" y1="0" x2="${nx}" y2="40"/>`;
+}
 
-        fontBtns.forEach(btn => btn.addEventListener('click', () => {
-            document.documentElement.style.fontSize = btn.dataset.size;
-            fontBtns.forEach(b => b.className = b === btn
-                ? 'font-btn px-2.5 py-1 text-xs rounded-md font-bold bg-white text-plum-800 shadow-sm transition'
-                : 'font-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition');
-        }));
+function drawGallery(ks) {
+  const g = $('gal');
+  g.hidden = !ks.length;
+  const shown = ks.length > GAL_MAX + 1 ? ks.slice(0, GAL_MAX) : ks;
+  g.innerHTML = shown.map(([i, b]) =>
+    `<button type="button" class="tile${i === S.focus ? ' on' : ''}" data-k="${i}" aria-label="${Number(b[4]).toFixed(2)}"><img src="${S.crops[i] || ''}" alt=""></button>`
+  ).join('') + (shown.length < ks.length ? `<div class="more">+${ks.length - shown.length}</div>` : '');
+}
 
-        function applyLang(lang) {
-            currentLang = lang;
-            const dict = i18n[lang];
-            document.querySelectorAll('[data-i18n]').forEach(el => { if (dict[el.dataset.i18n]) el.textContent = dict[el.dataset.i18n]; });
-            $('btn-text').textContent = hasResult ? dict.btnRetry : dict.btnStart;
-            if (lastCount !== null) {
-                const res = getAssessment(lastCount, lang);
-                $('res-severity').textContent = res.severity;
-                $('res-advice').textContent = res.advice;
-            }
-            langBtns.forEach(b => b.className = b.dataset.lang === lang
-                ? 'lang-btn px-2.5 py-1 text-xs rounded-md font-bold bg-plum-800 text-white transition'
-                : 'lang-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition');
-        }
-        langBtns.forEach(btn => btn.addEventListener('click', () => applyLang(btn.dataset.lang)));
+function applyZoom() {
+  const z = $('zoomer'), img = $('photo');
+  const b = S.focus != null && S.res ? S.res.boxes[S.focus] : null;
+  $('back').hidden = !b;
+  if (!b) { z.style.transform = ''; return; }
+  const W = img.clientWidth, H = img.clientHeight, k = W / S.res.width;
+  const { cx, cy, r } = ringOf(b);
+  const s = Math.min(5, Math.max(2.2, Math.min(W, H) * 0.32 / (r * 2 * k)));
+  const tx = Math.min(0, Math.max(W - W * s, W / 2 - cx * k * s));
+  const ty = Math.min(0, Math.max(H - H * s, H / 2 - cy * k * s));
+  z.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+}
 
-        function handleFile(file) {
-            if (!file || !file.type.startsWith('image/')) return alert(i18n[currentLang].invalidImg);
-            selectedFile = file;
-            const reader = new FileReader();
-            reader.onload = e => { $('preview-img').src = e.target.result; $('preview-img').classList.remove('hidden'); $('upload-placeholder').classList.add('hidden'); };
-            reader.readAsDataURL(file);
-            $('file-name').textContent = file.name;
-            $('file-name').classList.remove('hidden');
-            $('clear-btn').classList.remove('hidden');
-            $('predict-btn').disabled = false;
-        }
+function render() {
+  const L = I18N[S.lang];
+  root.lang = S.lang === 'zh' ? 'zh-CN' : 'en';
+  root.dataset.size = S.size;
+  document.title = t('brand');
+  for (const el of document.querySelectorAll('[data-i]')) el.textContent = t(el.dataset.i);
+  for (const el of document.querySelectorAll('[data-a]')) el.setAttribute('aria-label', t(el.dataset.a));
+  press('langs', S.lang); press('sizes', S.size); press('views', S.view);
 
-        $('file-input').addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
-        ['dragenter', 'dragover'].forEach(evt => $('drop-zone').addEventListener(evt, e => { e.preventDefault(); $('drop-zone').classList.add('border-plum-700', 'bg-plum-100/50'); }));
-        ['dragleave', 'drop'].forEach(evt => $('drop-zone').addEventListener(evt, e => { e.preventDefault(); $('drop-zone').classList.remove('border-plum-700', 'bg-plum-100/50'); }));
-        $('drop-zone').addEventListener('drop', e => { if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); });
+  const stage = $('stage');
+  $('empty').hidden = !!S.url;
+  $('shot').hidden = !S.url;
+  $('acts').hidden = !S.url;
+  stage.classList.toggle('busy', S.busy);
+  stage.classList.toggle('orig', S.view === 'orig');
 
-        $('clear-btn').addEventListener('click', () => {
-            selectedFile = null; $('file-input').value = ''; $('preview-img').src = '';
-            $('preview-img').classList.add('hidden'); $('upload-placeholder').classList.remove('hidden');
-            $('file-name').classList.add('hidden'); $('clear-btn').classList.add('hidden'); $('predict-btn').disabled = true;
-        });
+  const done = !!S.res && !S.busy;
+  $('save').disabled = !done;
+  $('again').disabled = S.busy;
+  for (const b of $('views').querySelectorAll('button')) b.disabled = !done;
 
-        function updateConf(val) {
-            const v = parseFloat(val).toFixed(2);
-            $('conf-slider').value = v; $('conf-value').textContent = v;
-            presetBtns.forEach(b => b.className = b.dataset.conf === v
-                ? 'preset-btn py-1.5 text-xs font-bold rounded-lg border border-plum-800 bg-plum-50 text-plum-800 transition'
-                : 'preset-btn py-1.5 text-xs font-medium rounded-lg border border-line text-neutral-600 hover:border-plum-700 hover:text-plum-800 transition');
-        }
-        $('conf-slider').addEventListener('input', () => updateConf($('conf-slider').value));
-        presetBtns.forEach(b => b.addEventListener('click', () => updateConf(b.dataset.conf)));
+  // 置信度
+  $('confv').textContent = S.thr.toFixed(2);
+  $('conf').value = S.thr;
+  $('ticks').innerHTML = PRESETS.map(v =>
+    `<button type="button" data-v="${v}" aria-pressed="${v === S.thr.toFixed(2)}" aria-label="${v}" style="left:${(xOf(+v) * 100).toFixed(2)}%">${narrow.matches ? v.slice(1) : v}</button>`).join('');
 
-        $('view-split').addEventListener('click', () => {
-            $('orig-card').classList.remove('hidden'); $('image-grid').classList.add('md:grid-cols-2');
-            $('view-split').className = 'px-3 py-1 text-xs font-bold rounded-md bg-white text-plum-800 shadow-sm transition';
-            $('view-single').className = 'px-3 py-1 text-xs font-medium rounded-md text-neutral-500 hover:text-ink transition';
-        });
-        $('view-single').addEventListener('click', () => {
-            $('orig-card').classList.add('hidden'); $('image-grid').classList.remove('md:grid-cols-2');
-            $('view-single').className = 'px-3 py-1 text-xs font-bold rounded-md bg-white text-plum-800 shadow-sm transition';
-            $('view-split').className = 'px-3 py-1 text-xs font-medium rounded-md text-neutral-500 hover:text-ink transition';
-        });
+  // 计数与分级
+  const ks = done ? kept() : [];
+  if (S.focus != null && !ks.some(([i]) => i === S.focus)) S.focus = null;
+  const n = ks.length, g = gradeOf(n);
+  $('panel').classList.toggle('idle', !done);
+  $('n').textContent = done ? n : '0';
+  $('grade').textContent = done ? (g ? L.grades[g - 1] : t('none')) : '—';
+  $('segs').querySelectorAll('i').forEach((s, i) => s.className = done && g === i + 1 ? 'on' : '');
+  $('pin').hidden = !done;
+  if (done) $('pin').style.left = (pinPos(n) * 100) + '%';
 
-        $('predict-btn').addEventListener('click', async () => {
-            if (!selectedFile) return;
-            $('predict-btn').disabled = true; $('btn-text').textContent = i18n[currentLang].btnAnalyzing; $('loading-spinner').classList.remove('hidden');
-            const fd = new FormData(); fd.append('file', selectedFile); fd.append('conf', $('conf-slider').value);
-            try {
-                const res = await fetch('/predict', { method: 'POST', body: fd });
-                const data = await res.json();
-                if (!res.ok) return alert(data.error || 'Error');
-                lastCount = data.count; hasResult = true;
-                const info = getAssessment(data.count, currentLang);
-                $('res-count').textContent = data.count; $('res-severity').textContent = info.severity;
-                $('res-conf').textContent = data.avg_conf; $('res-time').textContent = data.time_ms;
-                $('res-advice').textContent = info.advice; $('orig-img').src = data.original_url;
-                $('res-img').src = data.result_url; $('download-btn').href = data.result_url;
-                $('empty-state').classList.add('hidden'); $('result-section').classList.remove('hidden');
-            } catch {
-                alert(currentLang === 'zh' ? '请检查 Flask 后端是否正在运行' : 'Please check if Flask backend is running');
-            } finally {
-                $('predict-btn').disabled = false; $('btn-text').textContent = i18n[currentLang].btnRetry; $('loading-spinner').classList.add('hidden');
-            }
-        });
-    </script>
+  // 面部区域
+  $('roiRow').hidden = !done;
+  $('roi').disabled = !hasFaces();
+  $('roi').setAttribute('aria-checked', String(roiOn()));
+
+  if (done) drawMarks(ks); else $('marks').innerHTML = '';
+  drawCurve();
+  drawGallery(ks);
+
+  $('adviceBox').hidden = !done;
+  $('advice').textContent = done ? L.adv[g] : '';
+
+  // 图下元数据
+  const cap = $('cap');
+  cap.classList.toggle('err', !!S.err);
+  if (S.err) cap.textContent = fill(L.errors[S.err] || L.errors.network, { mb: MAXMB });
+  else if (S.busy) cap.textContent = t('busy');
+  else if (done) {
+    const pos = ks.findIndex(([i]) => i === S.focus);
+    cap.textContent = pos >= 0
+      ? t('focus', { i: pos + 1, n, c: ks[pos][1][4].toFixed(2) })
+      : `${S.res.width} × ${S.res.height} · ${Math.round(S.res.time_ms)} ms`;
+  } else cap.textContent = '';
+  applyZoom();
+}
+
+function buildCrops() {
+  const img = $('photo'), SZ = 128;
+  const kx = img.naturalWidth / S.res.width, ky = img.naturalHeight / S.res.height;
+  const c = document.createElement('canvas'); c.width = c.height = SZ;
+  const g = c.getContext('2d');
+  S.crops = S.res.boxes.map(b => {
+    const { cx, cy, r } = ringOf(b);
+    const side = r * 3.2;
+    g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, SZ, SZ);
+    g.drawImage(img, (cx - side / 2) * kx, (cy - side / 2) * ky, side * kx, side * ky, 0, 0, SZ, SZ);
+    g.beginPath(); g.arc(SZ / 2, SZ / 2, r / side * SZ, 0, Math.PI * 2);
+    g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke();
+    g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+    return c.toDataURL('image/jpeg', 0.85);
+  });
+}
+
+async function handle(f) {
+  if (!f || S.busy) return;
+  S.err = null;
+  if (!/^image\/(jpeg|png|webp|bmp)$/.test(f.type)) { S.err = 'type'; render(); return; }
+  if (f.size > MAXMB * 1024 * 1024) { S.err = 'too_large'; render(); return; }
+  if (S.url) URL.revokeObjectURL(S.url);
+  S.url = URL.createObjectURL(f);
+  const img = $('photo');
+  img.src = S.url;
+  S.res = null; S.crops = []; S.focus = null; S.busy = true; S.view = 'marked';
+  render();
+  const fd = new FormData();
+  fd.append('file', f);
+  fd.append('conf', String(FLOOR));
+  try {
+    const [r] = await Promise.all([fetch('/predict', { method: 'POST', body: fd }), img.decode().catch(() => {})]);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) S.err = data.error || 'network';
+    else { S.res = data; buildCrops(); }
+  } catch { S.err = 'network'; }
+  S.busy = false;
+  render();
+}
+
+function download() {
+  if (!S.res) return;
+  const img = $('photo'), { width: W, height: H } = S.res;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.drawImage(img, 0, 0, W, H);
+  const lw = Math.max(1.5, Math.max(W, H) / 700);
+  for (const [, b] of kept()) {
+    const { cx, cy, r } = ringOf(b);
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.lineWidth = lw * 2.6; g.strokeStyle = 'rgba(0,0,0,.5)'; g.stroke();
+    g.lineWidth = lw; g.strokeStyle = '#fff'; g.stroke();
+  }
+  cv.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `acne_${kept().length}_conf${S.thr.toFixed(2)}.jpg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'image/jpeg', 0.92);
+}
+
+function setFocus(k) { S.focus = k; if (k != null) S.view = 'marked'; render(); }
+function setHover(k, on) { for (const el of document.querySelectorAll(`[data-k="${k}"]`)) el.classList.toggle('hi', on); }
+const setThr = v => { S.thr = Math.round(Number(v) * 100) / 100; render(); };
+const pick = () => { if (!S.busy) $('file').click(); };
+const onBtn = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) fn(b); });
+
+$('choose').addEventListener('click', pick);
+$('again').addEventListener('click', pick);
+$('file').addEventListener('change', e => { handle(e.target.files[0]); e.target.value = ''; });
+$('conf').addEventListener('input', e => setThr(e.target.value));
+$('save').addEventListener('click', download);
+$('back').addEventListener('click', () => setFocus(null));
+$('roi').addEventListener('click', () => { if (hasFaces()) { S.roi = !S.roi; render(); } });
+onBtn('ticks', b => setThr(b.dataset.v));
+onBtn('views', b => { S.view = b.dataset.v; S.focus = null; render(); });
+onBtn('langs', b => { S.lang = b.dataset.v; localStorage.setItem('lang', S.lang); render(); });
+onBtn('sizes', b => { S.size = b.dataset.v; localStorage.setItem('size', S.size); render(); });
+onBtn('gal', b => setFocus(Number(b.dataset.k)));
+
+for (const id of ['gal', 'marks']) {
+  $(id).addEventListener('mouseover', e => { const el = e.target.closest('[data-k]'); if (el) setHover(el.dataset.k, true); });
+  $(id).addEventListener('mouseout', e => { const el = e.target.closest('[data-k]'); if (el) setHover(el.dataset.k, false); });
+}
+$('shot').addEventListener('click', e => {
+  const el = e.target.closest('#marks [data-k]');
+  if (el) setFocus(Number(el.dataset.k));
+  else if (S.focus != null) setFocus(null);
+});
+
+document.addEventListener('keydown', e => {
+  if (S.focus == null || e.target.matches?.('input')) return;
+  if (e.key === 'Escape') { setFocus(null); return; }
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const ks = kept(), pos = ks.findIndex(([i]) => i === S.focus);
+  const next = ks[(pos + (e.key === 'ArrowRight' ? 1 : -1) + ks.length) % ks.length];
+  if (next) { e.preventDefault(); setFocus(next[0]); }
+});
+
+const stage = $('stage');
+stage.addEventListener('dragover', e => { e.preventDefault(); stage.classList.add('over'); });
+stage.addEventListener('dragleave', e => { if (!stage.contains(e.relatedTarget)) stage.classList.remove('over'); });
+stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove('over'); handle(e.dataTransfer.files[0]); });
+document.addEventListener('paste', e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (item) handle(item.getAsFile());
+});
+narrow.addEventListener('change', render);
+const ro = new ResizeObserver(applyZoom);
+ro.observe($('shot'));
+
+render();
+}
+</script>
 </body>
 </html>
