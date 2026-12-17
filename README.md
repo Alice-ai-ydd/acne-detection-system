@@ -2,7 +2,7 @@
 
 基于 PyTorch、YOLOv8 和 Flask 的面部痤疮目标检测 Web 应用。前端为单个 HTML 文件，不依赖任何 CDN 或在线字体，离线可用。
 
-![中文界面](assets/demo_zh.png)
+![检测结果界面](assets/demo_zh.png)
 
 ## 功能
 
