@@ -8,7 +8,7 @@ __pycache__/
 venv/
 env/
 
-# 训练数据集与临时运行记录（体积过大不上传）
+# 训练数据集与训练输出（体积过大不上传）
 datasets/
 datasets.zip
 datasets_v2.zip
@@ -16,9 +16,3 @@ runs/
 yolov8n.pt
 yolov8s.pt
 yolov8m.pt
-
-# 网页运行产生的临时上传与检测图
-static/uploads/*
-static/results/*
-!static/uploads/.gitkeep
-!static/results/.gitkeep
