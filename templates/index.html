@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="text-[16px] transition-all duration-200">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>面部痤疮智能检测系统</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23121016'/%3E%3Cpath d='M42 16 C56 16 64 24 65 35 C65.5 39 64.5 41 65 43 L70 51 C71 53 70 54.5 67.5 55 L65.5 56 C67 58 67.5 59.5 66 61 C67 62.5 66.5 64.5 64.5 66 C65 69 64 72 60 73 C56 74 53 75 52 79 L52 88 L30 88 L32 74 C24 68 22 55 24 42 C26 28 32 16 42 16 Z' fill='%23FFFFFF'/%3E%3Cpath d='M55 44 Q59 46 62 44' stroke='%23121016' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M45 25 C36 35 35 54 44 68' stroke='%23121016' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ink: '#18181B',
+                        canvas: '#F6F6F9',
+                        line: '#E6E4EC',
+                        plum: {
+                            50: '#F5F2F8',
+                            100: '#EAE3F2',
+                            200: '#D4C6E3',
+                            700: '#4F2D6B',
+                            800: '#3B1E54',
+                            900: '#271238',
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px rgba(24, 24, 27, 0.04), 0 4px 16px -4px rgba(59, 30, 84, 0.04)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #F6F6F9; color: #18181B; }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #EAE3F2;
+            height: 5px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #3B1E54;
+            cursor: pointer;
+            border: 2.5px solid #FFFFFF;
+            box-shadow: 0 1px 5px rgba(59, 30, 84, 0.35);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-plum-100 selection:text-plum-900">
+
+    <!-- 极简顶部导航栏 -->
+    <header class="bg-white/85 backdrop-blur-md border-b border-line sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-[#121016] flex items-center justify-center overflow-hidden shrink-0">
+                    <svg viewBox="0 0 100 100" class="w-8 h-8" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M42 16 C56 16 64 24 65 35 C65.5 39 64.5 41 65 43 L70 51 C71 53 70 54.5 67.5 55 L65.5 56 C67 58 67.5 59.5 66 61 C67 62.5 66.5 64.5 64.5 66 C65 69 64 72 60 73 C56 74 53 75 52 79 L52 88 L30 88 L32 74 C24 68 22 55 24 42 C26 28 32 16 42 16 Z" fill="#FFFFFF"/>
+                        <path d="M55 44 Q59 46 62 44" stroke="#121016" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                        <path d="M45 25 C36 35 35 54 44 68" stroke="#121016" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h1 class="text-base font-bold text-ink tracking-tight" data-i18n="appTitle">面部痤疮智能检测系统</h1>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <div class="flex items-center bg-canvas p-1 rounded-lg border border-line" role="group">
+                    <button type="button" data-size="14px" class="font-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition" data-i18n="sizeSmall">小</button>
+                    <button type="button" data-size="16px" class="font-btn px-2.5 py-1 text-xs rounded-md font-bold bg-white text-plum-800 shadow-sm transition" data-i18n="sizeMedium">中</button>
+                    <button type="button" data-size="18px" class="font-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition" data-i18n="sizeLarge">大</button>
+                </div>
+                <div class="flex items-center bg-canvas p-1 rounded-lg border border-line" role="group">
+                    <button type="button" data-lang="zh" class="lang-btn px-2.5 py-1 text-xs rounded-md font-bold bg-plum-800 text-white transition">中文</button>
+                    <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition">EN</button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- 主工作台 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-7">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+            <!-- 左侧控制台 -->
+            <aside class="lg:col-span-4 space-y-5">
+                <!-- 图像上传 -->
+                <div class="bg-white border border-line rounded-2xl p-5 shadow-card">
+                    <div class="flex items-center justify-between mb-3.5">
+                        <h2 class="text-sm font-bold text-ink" data-i18n="card1Title">图像输入</h2>
+                        <button id="clear-btn" class="hidden text-xs text-plum-700 hover:text-plum-900 font-medium" data-i18n="reselect">重新选择</button>
+                    </div>
+
+                    <label id="drop-zone" for="file-input"
+                           class="relative flex flex-col items-center justify-center w-full h-56 border border-dashed border-plum-200 rounded-xl cursor-pointer bg-plum-50/50 hover:bg-plum-50 hover:border-plum-700 transition overflow-hidden">
+                        <div id="upload-placeholder" class="flex flex-col items-center justify-center px-4 text-center">
+                            <div class="w-11 h-11 rounded-xl bg-white border border-line flex items-center justify-center mb-3 shadow-sm">
+                                <svg class="w-5 h-5 text-plum-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                </svg>
+                            </div>
+                            <p class="text-sm font-semibold text-ink" data-i18n="uploadMain">点击或拖拽上传面部照片</p>
+                        </div>
+                        <img id="preview-img" src="" alt="Preview" class="hidden w-full h-full object-contain bg-canvas p-2">
+                        <input id="file-input" type="file" accept="image/*" class="hidden" />
+                    </label>
+                    <p id="file-name" class="text-xs text-neutral-500 mt-2.5 truncate hidden"></p>
+                </div>
+
+                <!-- 阈值与执行 -->
+                <div class="bg-white border border-line rounded-2xl p-5 shadow-card space-y-5">
+                    <div>
+                        <div class="flex justify-between items-center mb-2.5">
+                            <label for="conf-slider" class="text-sm font-bold text-ink" data-i18n="confLabel">置信度阈值</label>
+                            <span id="conf-value" class="px-2 py-0.5 text-xs font-bold bg-plum-50 text-plum-800 rounded-md tabular-nums">0.15</span>
+                        </div>
+                        <input id="conf-slider" type="range" min="0.05" max="0.60" step="0.05" value="0.15" class="w-full">
+                        <div class="grid grid-cols-3 gap-2 mt-3.5">
+                            <button type="button" data-conf="0.10" class="preset-btn py-1.5 text-xs font-medium rounded-lg border border-line text-neutral-600 hover:border-plum-700 hover:text-plum-800 transition" data-i18n="presetHigh">高灵敏 0.10</button>
+                            <button type="button" data-conf="0.15" class="preset-btn py-1.5 text-xs font-bold rounded-lg border border-plum-800 bg-plum-50 text-plum-800 transition" data-i18n="presetStd">推荐 0.15</button>
+                            <button type="button" data-conf="0.25" class="preset-btn py-1.5 text-xs font-medium rounded-lg border border-line text-neutral-600 hover:border-plum-700 hover:text-plum-800 transition" data-i18n="presetStrict">严格 0.25</button>
+                        </div>
+
+                    <button id="predict-btn" disabled
+                            class="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-plum-800 hover:bg-plum-900 disabled:bg-neutral-200 disabled:text-neutral-400 disabled:cursor-not-allowed transition flex items-center justify-center space-x-2">
+                        <span id="btn-text" data-i18n="btnStart">开始检测</span>
+                        <svg id="loading-spinner" class="hidden animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- 右侧结果区 -->
+            <section class="lg:col-span-8">
+                <!-- 极简空状态 -->
+                <div id="empty-state" class="bg-white border border-line rounded-2xl p-10 text-center flex flex-col items-center justify-center min-h-[460px] shadow-card">
+                    <div class="w-14 h-14 rounded-2xl bg-plum-50 flex items-center justify-center mb-4">
+                        <svg class="w-7 h-7 text-plum-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-bold text-ink" data-i18n="emptyTitle">上传图像以开始分析</h3>
+                </div>
+
+                <!-- 检测结果 -->
+                <div id="result-section" class="hidden space-y-5">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <div class="bg-white border border-line rounded-2xl p-4 shadow-card">
+                            <p class="text-xs text-neutral-500" data-i18n="metricCount">检出数量</p>
+                            <p class="text-2xl font-bold text-ink mt-1.5 tabular-nums"><span id="res-count">0</span> <span class="text-xs font-normal text-neutral-500" data-i18n="unitSpot">处</span></p>
+                        </div>
+                        <div class="bg-white border border-line rounded-2xl p-4 shadow-card">
+                            <p class="text-xs text-neutral-500" data-i18n="metricSeverity">严重程度</p>
+                            <div class="mt-2">
+                                <span id="res-severity" class="inline-block px-2.5 py-1 rounded-md text-xs font-bold bg-plum-100 text-plum-900"></span>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-line rounded-2xl p-4 shadow-card">
+                            <p class="text-xs text-neutral-500" data-i18n="metricConf">平均置信度</p>
+                            <p class="text-2xl font-bold text-plum-800 mt-1.5 tabular-nums"><span id="res-conf">0</span><span class="text-sm">%</span></p>
+                        </div>
+                        <div class="bg-white border border-line rounded-2xl p-4 shadow-card">
+                            <p class="text-xs text-neutral-500" data-i18n="metricTime">推理耗时</p>
+                            <p class="text-2xl font-bold text-ink mt-1.5 tabular-nums"><span id="res-time">0</span> <span class="text-xs font-normal text-neutral-500">ms</span></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-line rounded-2xl p-5 shadow-card">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div class="bg-canvas p-1 rounded-lg border border-line flex items-center space-x-1">
+                                <button id="view-split" class="px-3 py-1 text-xs font-bold rounded-md bg-white text-plum-800 shadow-sm transition" data-i18n="viewSplit">并排对比</button>
+                                <button id="view-single" class="px-3 py-1 text-xs font-medium rounded-md text-neutral-500 hover:text-ink transition" data-i18n="viewSingle">仅看标注</button>
+                            </div>
+                            <a id="download-btn" href="#" download="acne_detection_result.jpg"
+                               class="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-line text-ink hover:border-plum-700 hover:text-plum-800 transition" data-i18n="btnDownload">
+                                下载结果图
+                            </a>
+                        </div>
+
+                        <div id="image-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div id="orig-card" class="border border-line rounded-xl overflow-hidden bg-canvas">
+                                <div class="px-3.5 py-2 bg-white border-b border-line">
+                                    <span class="text-xs font-semibold text-neutral-600" data-i18n="imgOrig">原图</span>
+                                </div>
+                                <div class="h-80 flex items-center justify-center p-2.5">
+                                    <img id="orig-img" src="" alt="Original" class="max-h-full max-w-full object-contain rounded-lg">
+                                </div>
+                            </div>
+
+                            <div id="res-card" class="border border-plum-200 rounded-xl overflow-hidden bg-canvas">
+                                <div class="px-3.5 py-2 bg-plum-50 border-b border-plum-200">
+                                    <span class="text-xs font-semibold text-plum-800" data-i18n="imgDetected">检测标注</span>
+                                </div>
+                                <div class="h-80 flex items-center justify-center p-2.5">
+                                    <img id="res-img" src="" alt="Detected" class="max-h-full max-w-full object-contain rounded-lg">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-line border-l-4 border-l-plum-800 rounded-2xl p-5 shadow-card">
+                        <h3 class="text-sm font-bold text-ink mb-1.5" data-i18n="adviceTitle">评估与建议</h3>
+                        <p id="res-advice" class="text-sm text-neutral-700 leading-relaxed"></p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+    <script>
+        const i18n = {
+            zh: {
+                appTitle: "面部痤疮智能检测系统", sizeSmall: "小", sizeMedium: "中", sizeLarge: "大",
+                card1Title: "图像输入", reselect: "重新选择", uploadMain: "点击或拖拽上传面部照片",
+                confLabel: "置信度阈值", presetHigh: "高灵敏 0.15", presetStd: "推荐 0.25", presetStrict: "严格 0.45",
+                btnStart: "开始检测", btnAnalyzing: "分析中...", btnRetry: "重新检测",
+                emptyTitle: "上传图像以开始分析", metricCount: "检出数量", unitSpot: "处",
+                metricSeverity: "严重程度", metricConf: "平均置信度", metricTime: "推理耗时",
+                viewSplit: "并排对比", viewSingle: "仅看标注", btnDownload: "下载结果图",
+                imgOrig: "原图", imgDetected: "检测标注", adviceTitle: "评估与建议",
+                invalidImg: "请上传有效的图片文件"
+            },
+            en: {
+                appTitle: "AI Acne Detection", sizeSmall: "S", sizeMedium: "M", sizeLarge: "L",
+                card1Title: "Input Image", reselect: "Change", uploadMain: "Click or drop facial photo",
+                confLabel: "Confidence", presetHigh: "High 0.15", presetStd: "Std 0.25", presetStrict: "Strict 0.45",
+                btnStart: "Run Detection", btnAnalyzing: "Analyzing...", btnRetry: "Re-run",
+                emptyTitle: "Upload an image to begin", metricCount: "Lesions", unitSpot: "spots",
+                metricSeverity: "Severity", metricConf: "Confidence", metricTime: "Latency",
+                viewSplit: "Split", viewSingle: "Annotated", btnDownload: "Download",
+                imgOrig: "Original", imgDetected: "Annotated", adviceTitle: "Assessment & Care",
+                invalidImg: "Please upload a valid image file"
+            }
+        };
+
+        function getAssessment(count, lang) {
+            if (lang === 'en') {
+                if (count === 0) return { severity: "Clear", advice: "No significant lesions detected. Maintain gentle cleansing and daily sunscreen." };
+                if (count <= 5) return { severity: "Mild", advice: "A few lesions detected. Use a gentle cleanser, avoid squeezing, and consider salicylic or azelaic acid spot care." };
+                if (count <= 15) return { severity: "Moderate", advice: "Multiple lesions detected. Keep your routine minimal, avoid heavy makeup, and consider consulting a dermatologist." };
+                return { severity: "Severe", advice: "Dense lesions detected. Consult a certified dermatologist for systematic treatment and avoid picking to prevent scarring." };
+            } else {
+                if (count === 0) return { severity: "无明显痤疮", advice: "未检测到明显痤疮，建议保持温和清洁、规律作息与日常防晒。" };
+                if (count <= 5) return { severity: "轻度痤疮", advice: "检测到少量痤疮，建议使用温和洁面、避免挤压，可局部点涂水杨酸或壬二酸产品。" };
+                if (count <= 15) return { severity: "中度痤疮", advice: "检测到较多痤疮，建议精简护肤、避免厚重彩妆，必要时咨询皮肤科医生规范干预。" };
+                return { severity: "重度痤疮", advice: "检测到密集分布的痤疮，建议前往正规医院皮肤科就诊进行系统性治疗，切勿自行挑破。" };
+            }
+        }
+
+        let currentLang = 'zh', selectedFile = null, lastCount = null, hasResult = false;
+        const $ = id => document.getElementById(id);
+        const fontBtns = document.querySelectorAll('.font-btn'), langBtns = document.querySelectorAll('.lang-btn'), presetBtns = document.querySelectorAll('.preset-btn');
+
+        fontBtns.forEach(btn => btn.addEventListener('click', () => {
+            document.documentElement.style.fontSize = btn.dataset.size;
+            fontBtns.forEach(b => b.className = b === btn
+                ? 'font-btn px-2.5 py-1 text-xs rounded-md font-bold bg-white text-plum-800 shadow-sm transition'
+                : 'font-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition');
+        }));
+
+        function applyLang(lang) {
+            currentLang = lang;
+            const dict = i18n[lang];
+            document.querySelectorAll('[data-i18n]').forEach(el => { if (dict[el.dataset.i18n]) el.textContent = dict[el.dataset.i18n]; });
+            $('btn-text').textContent = hasResult ? dict.btnRetry : dict.btnStart;
+            if (lastCount !== null) {
+                const res = getAssessment(lastCount, lang);
+                $('res-severity').textContent = res.severity;
+                $('res-advice').textContent = res.advice;
+            }
+            langBtns.forEach(b => b.className = b.dataset.lang === lang
+                ? 'lang-btn px-2.5 py-1 text-xs rounded-md font-bold bg-plum-800 text-white transition'
+                : 'lang-btn px-2.5 py-1 text-xs rounded-md font-medium text-neutral-500 hover:text-ink transition');
+        }
+        langBtns.forEach(btn => btn.addEventListener('click', () => applyLang(btn.dataset.lang)));
+
+        function handleFile(file) {
+            if (!file || !file.type.startsWith('image/')) return alert(i18n[currentLang].invalidImg);
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = e => { $('preview-img').src = e.target.result; $('preview-img').classList.remove('hidden'); $('upload-placeholder').classList.add('hidden'); };
+            reader.readAsDataURL(file);
+            $('file-name').textContent = file.name;
+            $('file-name').classList.remove('hidden');
+            $('clear-btn').classList.remove('hidden');
+            $('predict-btn').disabled = false;
+        }
+
+        $('file-input').addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+        ['dragenter', 'dragover'].forEach(evt => $('drop-zone').addEventListener(evt, e => { e.preventDefault(); $('drop-zone').classList.add('border-plum-700', 'bg-plum-100/50'); }));
+        ['dragleave', 'drop'].forEach(evt => $('drop-zone').addEventListener(evt, e => { e.preventDefault(); $('drop-zone').classList.remove('border-plum-700', 'bg-plum-100/50'); }));
+        $('drop-zone').addEventListener('drop', e => { if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); });
+
+        $('clear-btn').addEventListener('click', () => {
+            selectedFile = null; $('file-input').value = ''; $('preview-img').src = '';
+            $('preview-img').classList.add('hidden'); $('upload-placeholder').classList.remove('hidden');
+            $('file-name').classList.add('hidden'); $('clear-btn').classList.add('hidden'); $('predict-btn').disabled = true;
+        });
+
+        function updateConf(val) {
+            const v = parseFloat(val).toFixed(2);
+            $('conf-slider').value = v; $('conf-value').textContent = v;
+            presetBtns.forEach(b => b.className = b.dataset.conf === v
+                ? 'preset-btn py-1.5 text-xs font-bold rounded-lg border border-plum-800 bg-plum-50 text-plum-800 transition'
+                : 'preset-btn py-1.5 text-xs font-medium rounded-lg border border-line text-neutral-600 hover:border-plum-700 hover:text-plum-800 transition');
+        }
+        $('conf-slider').addEventListener('input', () => updateConf($('conf-slider').value));
+        presetBtns.forEach(b => b.addEventListener('click', () => updateConf(b.dataset.conf)));
+
+        $('view-split').addEventListener('click', () => {
+            $('orig-card').classList.remove('hidden'); $('image-grid').classList.add('md:grid-cols-2');
+            $('view-split').className = 'px-3 py-1 text-xs font-bold rounded-md bg-white text-plum-800 shadow-sm transition';
+            $('view-single').className = 'px-3 py-1 text-xs font-medium rounded-md text-neutral-500 hover:text-ink transition';
+        });
+        $('view-single').addEventListener('click', () => {
+            $('orig-card').classList.add('hidden'); $('image-grid').classList.remove('md:grid-cols-2');
+            $('view-single').className = 'px-3 py-1 text-xs font-bold rounded-md bg-white text-plum-800 shadow-sm transition';
+            $('view-split').className = 'px-3 py-1 text-xs font-medium rounded-md text-neutral-500 hover:text-ink transition';
+        });
+
+        $('predict-btn').addEventListener('click', async () => {
+            if (!selectedFile) return;
+            $('predict-btn').disabled = true; $('btn-text').textContent = i18n[currentLang].btnAnalyzing; $('loading-spinner').classList.remove('hidden');
+            const fd = new FormData(); fd.append('file', selectedFile); fd.append('conf', $('conf-slider').value);
+            try {
+                const res = await fetch('/predict', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (!res.ok) return alert(data.error || 'Error');
+                lastCount = data.count; hasResult = true;
+                const info = getAssessment(data.count, currentLang);
+                $('res-count').textContent = data.count; $('res-severity').textContent = info.severity;
+                $('res-conf').textContent = data.avg_conf; $('res-time').textContent = data.time_ms;
+                $('res-advice').textContent = info.advice; $('orig-img').src = data.original_url;
+                $('res-img').src = data.result_url; $('download-btn').href = data.result_url;
+                $('empty-state').classList.add('hidden'); $('result-section').classList.remove('hidden');
+            } catch {
+                alert(currentLang === 'zh' ? '请检查 Flask 后端是否正在运行' : 'Please check if Flask backend is running');
+            } finally {
+                $('predict-btn').disabled = false; $('btn-text').textContent = i18n[currentLang].btnRetry; $('loading-spinner').classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
